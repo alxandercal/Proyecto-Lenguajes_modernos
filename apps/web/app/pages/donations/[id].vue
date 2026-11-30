@@ -70,7 +70,17 @@
             <p class="text-sm">Pasa a recoger al punto indicado. Si ya no puedes, libera la reserva.</p>
             <button class="btn btn-outline btn-warning" :disabled="sending" @click="release">Liberar reserva</button>
           </template>
+
+          <NuxtLink
+            v-if="donation.status === 'RESERVED' && isOwner"
+            :to="`/deliver/${donation.id}`"
+            class="btn btn-primary"
+          >
+            Confirmar entrega
+          </NuxtLink>
         </div>
+
+        <DeliveryEvidence v-if="donation.status === 'DELIVERED'" :donation-id="donation.id" />
       </section>
 
       <aside class="space-y-5">
@@ -104,6 +114,7 @@ const sending = ref(false)
 const error = ref('')
 const message = ref('')
 
+const isOwner = computed(() => donation.value?.ownerId === auth.user?.uid)
 const isReceiver = computed(() => donation.value?.reservedBy === auth.user?.uid)
 
 async function load() {
