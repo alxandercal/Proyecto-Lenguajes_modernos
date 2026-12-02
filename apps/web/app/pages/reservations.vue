@@ -13,12 +13,12 @@
 
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div class="panel !p-4">
-          <p class="text-xs opacity-60">Reservas</p>
-          <p class="text-2xl font-black text-primary">{{ reservations.length }}</p>
+          <p class="text-xs opacity-60">Kilos recibidos</p>
+          <p class="text-2xl font-black text-primary">{{ formatKg(metrics?.kgRecovered ?? 0) }}</p>
         </div>
         <div class="panel !p-4">
-          <p class="text-xs opacity-60">Recibidas</p>
-          <p class="text-2xl font-black">{{ delivered.length }}</p>
+          <p class="text-xs opacity-60">Entregas recibidas</p>
+          <p class="text-2xl font-black">{{ metrics?.deliveries ?? 0 }}</p>
         </div>
         <div class="panel !p-4">
           <p class="text-xs opacity-60">Por recoger</p>
@@ -62,23 +62,28 @@
 </template>
 
 <script setup lang="ts">
-import type { Reservation } from '~/types'
+import type { Metrics, Reservation } from '~/types'
 import { useAuthStore } from '~/stores/auth'
 
 const auth = useAuthStore()
 const { request } = useApi()
 const { load: loadCatalog, label } = useCatalog()
 const reservations = ref<Reservation[]>([])
+const metrics = ref<Metrics | null>(null)
 const loading = ref(true)
 const error = ref('')
 const active = computed(() => reservations.value.filter(item => item.status === 'ACTIVE'))
-const delivered = computed(() => reservations.value.filter(item => item.status === 'DELIVERED'))
 
 async function load() {
   if (auth.role !== 'RECEIVER') return
   loading.value = true
   try {
-    reservations.value = await request<Reservation[]>('/reservations/mine')
+    const [list, stats] = await Promise.all([
+      request<Reservation[]>('/reservations/mine'),
+      request<Metrics>('/metrics/mine')
+    ])
+    reservations.value = list
+    metrics.value = stats
   } catch (e) {
     error.value = (e as Error).message
   } finally {
